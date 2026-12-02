@@ -1,0 +1,25 @@
+{
+  "name": "FlashCard Quiz Maker",
+  "short_name": "FlashCards",
+  "description": "100% offline flashcard self-quiz maker with smart parsing, proofreading, timer, and swipe navigation.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
