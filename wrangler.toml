@@ -1,0 +1,8 @@
+name = "flashcard-quiz-maker"
+pages_build_output_dir = "."
+
+# Bind a KV namespace named QUIZ_KV in Cloudflare Pages -> Settings -> Bindings
+# or uncomment below with your KV namespace ID when deploying via Wrangler CLI:
+# [[kv_namespaces]]
+# binding = "QUIZ_KV"
+# id = "YOUR_KV_NAMESPACE_ID"
