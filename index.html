@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>FlashCard Quiz Maker (Offline)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --green: #16a34a;
+      --green-hover: #15803d;
+      --red: #dc2626;
+      --red-hover: #b91c1c;
+      --amber: #f59e0b;
+      --purple: #7c3aed;
+      --purple-hover: #6d28d9;
+      --radius: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 16px 40px;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 16px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #3b82f6, #16a34a);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 1.125rem;
+      margin: 0;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .status-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .offline-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(22, 163, 74, 0.16);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      white-space: nowrap;
+    }
+
+    .sync-badge {
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+      white-space: nowrap;
+    }
+
+    .sync-badge.local {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border-color: rgba(148, 163, 184, 0.3);
+    }
+
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .step-pill {
+      text-align: center;
+      padding: 9px 6px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      transition: all 0.2s ease;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 40px;
+    }
+
+    .step-pill:hover {
+      border-color: #475569;
+      color: var(--text);
+    }
+
+    .step-pill.active {
+      background: rgba(59, 130, 246, 0.18);
+      color: #93c5fd;
+      border-color: var(--primary);
+    }
+
+    .step-pill.done {
+      background: rgba(22, 163, 74, 0.14);
+      color: #86efac;
+      border-color: rgba(22, 163, 74, 0.4);
+    }
+
+    .count-badge {
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h2 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .subtitle {
+      margin: 0 0 14px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hint-box {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: #cbd5e1;
+      margin-bottom: 14px;
+    }
+
+    .hint-box code {
+      background: var(--surface-2);
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: #93c5fd;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .shared-banner {
+      background: rgba(59, 130, 246, 0.16);
+      border: 1px solid rgba(59, 130, 246, 0.45);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.88rem;
+    }
+
+    textarea, input[type="text"], input[type="password"] {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea:focus, input[type="text"]:focus, input[type="password"]:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.22);
+    }
+
+    #quizInput {
+      min-height: 210px;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .meta-bar {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .meta-row input[type="text"] {
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .lock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .lock-pill.locked {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+    .lock-pill.open {
+      background: rgba(148, 163, 184, 0.14);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 12px;
+      padding: 11px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: transform 0.1s ease, background-color 0.18s ease, opacity 0.18s ease;
+      min-height: 44px;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      flex: 1;
+    }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+
+    .btn-secondary {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #334155; }
+
+    .btn-amber {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+    }
+    .btn-amber:hover:not(:disabled) { background: rgba(245, 158, 11, 0.28); }
+
+    .btn-purple {
+      background: var(--purple);
+      color: #fff;
+    }
+    .btn-purple:hover:not(:disabled) { background: var(--purple-hover); }
+
+    .btn-start {
+      background: var(--green);
+      color: #fff;
+      font-size: 1.08rem;
+      font-weight: 700;
+      padding: 14px 28px;
+      box-shadow: 0 6px 20px rgba(22, 163, 74, 0.35);
+      flex: 1;
+    }
+    .btn-start:hover:not(:disabled) { background: var(--green-hover); }
+
+    .btn-stop {
+      background: var(--red);
+      color: #fff;
+      padding: 10px 16px;
+      min-height: 42px;
+    }
+    .btn-stop:hover:not(:disabled) { background: var(--red-hover); }
+
+    .btn-danger-ghost {
+      background: rgba(220, 38, 38, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      padding: 8px 12px;
+      min-height: 38px;
+      font-size: 0.84rem;
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      min-height: 36px;
+      font-size: 0.84rem;
+    }
+
+    /* Proofread list */
+    .proofread-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .proof-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+    }
+
+    .proof-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .proof-num {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: #93c5fd;
+    }
+
+    .parse-tag {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .tag-failsafe { background: rgba(22, 163, 74, 0.18); color: #86efac; }
+    .tag-ai { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .tag-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+
+    .field-label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin: 8px 0 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .proof-item textarea {
+      min-height: 58px;
+      resize: vertical;
+      font-size: 0.92rem;
+    }
+
+    /* Saved Quizzes Library */
+    .saved-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .saved-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .saved-card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .saved-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+
+    .saved-meta {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .saved-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      border: 1px dashed var(--border);
+      border-radius: 14px;
+      color: var(--muted);
+    }
+
+    /* Quiz Top Bar */
+    .quiz-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+    }
+
+    .timer-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .timer-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+    .timer-dot.running {
+      background: #22c55e;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .progress-text {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* Pre-start & Unlock views */
+    .ready-box {
+      text-align: center;
+      padding: 28px 16px;
+    }
+
+    .ready-box h3 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+    }
+
+    .ready-box p {
+      margin: 0 0 18px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .unlock-form {
+      max-width: 360px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .error-msg {
+      color: #fca5a5;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    /* 3D Flashcard */
+    .card-stage {
+      perspective: 1200px;
+      width: 100%;
+      touch-action: pan-y;
+      user-select: none;
+    }
+
+    .flashcard {
+      position: relative;
+      width: 100%;
+      min-height: 240px;
+      transform-style: preserve-3d;
+      transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+      cursor: pointer;
+    }
+
+    .flashcard.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 18px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+      overflow-y: auto;
+    }
+
+    .card-front {
+      background: linear-gradient(160deg, #1e293b 0%, #0f172a 100%);
+    }
+
+    .card-back {
+      background: linear-gradient(160deg, #172554 0%, #0f172a 100%);
+      border-color: rgba(59, 130, 246, 0.5);
+      transform: rotateY(180deg);
+    }
+
+    .face-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .card-back .face-header {
+      color: #93c5fd;
+    }
+
+    .face-body {
+      font-size: 1.2rem;
+      font-weight: 600;
+      text-align: center;
+      margin: 18px 0;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+
+    .face-footer {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Typed answer box below card */
+    .typed-answer-section {
+      margin-top: 14px;
+    }
+
+    .typed-comparison {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    /* Bottom-left / Bottom-right Navigation Arrows */
+    .nav-arrows-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .arrow-btn {
+      width: 56px;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0;
+      font-size: 1.35rem;
+    }
+
+    .arrow-btn:hover:not(:disabled) {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .swipe-hint {
+      font-size: 0.8rem;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    /* Summary View */
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin: 16px 0;
+    }
+
+    .stat-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: #4ade80;
+    }
+
+    .stat-lbl {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+
+    .modal-card h3 {
+      margin: 0 0 6px;
+      font-size: 1.15rem;
+    }
+
+    .modal-card p {
+      margin: 0 0 14px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    /* In-page Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid var(--primary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 120;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      .stepper {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header>
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="14" height="14" rx="2"></rect>
+            <path d="M7 3h12a2 2 0 0 1 2 2v12"></path>
+          </svg>
+        </div>
+        <h1>FlashCard Quiz Maker</h1>
+      </div>
+      <div class="status-badges">
+        <span class="sync-badge local" id="syncBadge">Local Mode</span>
+        <span class="offline-badge">Offline Ready</span>
+      </div>
+    </header>
+
+    <div class="stepper" role="tablist" aria-label="Quiz workflow">
+      <button type="button" class="step-pill active" id="step1Pill">1. Paste Quiz</button>
+      <button type="button" class="step-pill" id="step2Pill">2. Proofread</button>
+      <button type="button" class="step-pill" id="step3Pill">3. Flashcards</button>
+      <button type="button" class="step-pill" id="step4Pill">Saved Quizzes <span class="count-badge" id="savedCountBadge">0</span></button>
+    </div>
+
+    <!-- Shared Quiz Import Banner -->
+    <div class="shared-banner hidden" id="sharedBanner">
+      <span id="sharedBannerText">You opened a shared quiz link.</span>
+      <button type="button" class="btn-primary btn-sm" id="saveSharedBtn" style="flex:0;">Save to My Quizzes</button>
+    </div>
+
+    <!-- STEP 1: INPUT -->
+    <section class="panel" id="inputSection">
+      <h2>Paste Your Quiz</h2>
+      <p class="subtitle">Paste all your numbered questions and answers below. The built-in smart parser separates them automatically.</p>
+
+      <div class="hint-box">
+        <strong>Formatting tips:</strong> Start each question with <code>1. </code>, <code>2. </code>, <code>3. </code>, etc.
+        For guaranteed separation, put <code>...</code> between the question and answer (e.g., <code>1. What is the capital of France? ... Paris</code>), or let the smart parser detect <code>?</code>, <code>Answer:</code>, or new lines automatically.
+      </div>
+
+      <label class="field-label" for="inputQuizName">Quiz Name (Optional)</label>
+      <input type="text" id="inputQuizName" placeholder="e.g., Biology Chapter 4 Quiz" style="margin-bottom:12px;" />
+
+      <textarea id="quizInput" placeholder="1. What is the powerhouse of the cell? ... Mitochondria
+2. What planet is closest to the Sun?
+Answer: Mercury
+3. What is 12 x 12? ... 144"></textarea>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="loadSampleBtn">Load Sample</button>
+        <button type="button" class="btn-secondary" id="clearInputBtn">Clear</button>
+        <button type="button" class="btn-primary" id="parseBtn">Parse &amp; Proofread</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: PROOFREAD -->
+    <section class="panel hidden" id="proofreadSection">
+      <h2>Proofread &amp; Name Your Quiz</h2>
+      <p class="subtitle">Review or edit each question and answer, name your quiz, optionally set a password, and save or start.</p>
+
+      <div class="meta-bar">
+        <label class="field-label" for="quizNameInput" style="margin:0;">Quiz Name</label>
+        <div class="meta-row">
+          <input type="text" id="quizNameInput" placeholder="Enter a name for this quiz..." />
+          <span class="lock-pill open" id="proofLockPill">No Password</span>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn-amber btn-sm" id="proofSetPasswordBtn">Set Password</button>
+          <button type="button" class="btn-secondary btn-sm" id="saveQuizBtn">Save Quiz</button>
+          <button type="button" class="btn-purple btn-sm" id="proofShareBtn">Share Link</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top: 0; margin-bottom: 12px;">
+        <button type="button" class="btn-secondary" id="backToInputBtn">Back to Text</button>
+        <button type="button" class="btn-secondary" id="addCardBtn">+ Add Card</button>
+        <button type="button" class="btn-primary" id="convertBtn">Create Flashcards</button>
+      </div>
+
+      <div class="proofread-list" id="proofreadList"></div>
+    </section>
+
+    <!-- STEP 3: QUIZ -->
+    <section class="panel hidden" id="quizSection">
+      <div class="quiz-topbar">
+        <div class="timer-box" aria-live="polite">
+          <span class="timer-dot" id="timerDot"></span>
+          <span id="timerDisplay">00:00</span>
+          <span style="font-size:0.75rem;color:var(--muted);font-weight:500;" id="timerUnit">min</span>
+        </div>
+        <div class="progress-text" id="cardCounter">0 / 0</div>
+        <button type="button" class="btn-stop hidden" id="stopBtn">Stop</button>
+      </div>
+
+      <!-- Password Unlock Gate -->
+      <div class="ready-box hidden" id="unlockView">
+        <h3 id="unlockTitle">Password Protected Quiz</h3>
+        <p id="unlockSubtitle">Enter the password shared with you to view and start this quiz.</p>
+        <form class="unlock-form" id="unlockForm">
+          <input type="password" id="unlockPasswordInput" placeholder="Enter quiz password..." autocomplete="off" />
+          <p class="error-msg hidden" id="unlockError">Incorrect password. Please try again.</p>
+          <button type="submit" class="btn-primary">Unlock Quiz</button>
+        </form>
+      </div>
+
+      <!-- Ready state (Green Start button) -->
+      <div class="ready-box" id="readyView">
+        <div style="margin-bottom:10px;">
+          <span class="lock-pill open" id="readyLockPill">No Password</span>
+        </div>
+        <h3 id="readyTitle">Deck Ready!</h3>
+        <p id="readySubtitle">Click Start to begin your quiz and start the minute timer.</p>
+        <div class="btn-row" style="justify-content:center;">
+          <button type="button" class="btn-secondary" id="editCardsFromReadyBtn">Edit Cards</button>
+          <button type="button" class="btn-amber" id="readySetPasswordBtn">Set Password</button>
+          <button type="button" class="btn-purple" id="readyShareBtn">Share Link</button>
+          <button type="button" class="btn-start" id="startBtn">Start</button>
+        </div>
+      </div>
+
+      <!-- Active Quiz Card Area -->
+      <div class="hidden" id="activeQuizView">
+        <div class="card-stage" id="cardStage">
+          <div class="flashcard" id="flashcard" role="button" tabindex="0" aria-label="Flashcard, tap to flip">
+            <div class="card-face card-front">
+              <div class="face-header">
+                <span id="frontLabel">Question 1</span>
+                <span>Tap card to see answer</span>
+              </div>
+              <div class="face-body" id="questionText"></div>
+              <div class="face-footer">Question Side</div>
+            </div>
+            <div class="card-face card-back">
+              <div class="face-header">
+                <span id="backLabel">Answer 1</span>
+                <span>Tap card to see question</span>
+              </div>
+              <div class="face-body" id="answerText"></div>
+              <div class="face-footer">Answer Side</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Optional typed answer below the question card -->
+        <div class="typed-answer-section">
+          <label class="field-label" for="typedAnswerInput">Your Answer (Optional — type before flipping)</label>
+          <input type="text" id="typedAnswerInput" placeholder="Type your answer here..." autocomplete="off" />
+          <div class="typed-comparison hidden" id="typedComparison"></div>
+        </div>
+
+        <!-- Bottom-left Previous & Bottom-right Next arrows -->
+        <div class="nav-arrows-bar">
+          <button type="button" class="arrow-btn" id="prevBtn" aria-label="Previous question" title="Previous (Swipe Right)">
+            &#8592;
+          </button>
+          <span class="swipe-hint">Swipe left/right or use arrows</span>
+          <button type="button" class="arrow-btn" id="nextBtn" aria-label="Next question" title="Next (Swipe Left)">
+            &#8594;
+          </button>
+        </div>
+      </div>
+
+      <!-- Stopped / Summary View -->
+      <div class="hidden" id="summaryView">
+        <h3 style="margin:0 0 6px;">Quiz Stopped</h3>
+        <p class="subtitle" style="margin-bottom:12px;">Your timer and quiz session have been stopped.</p>
+        <div class="summary-stats">
+          <div class="stat-card">
+            <div class="stat-val" id="summaryTime">00:00</div>
+            <div class="stat-lbl">Time Elapsed</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="summaryCards">0 / 0</div>
+            <div class="stat-lbl">Cards Viewed</div>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" id="editFromSummaryBtn">Edit Cards</button>
+          <button type="button" class="btn-secondary" id="toSavedFromSummaryBtn">Saved Quizzes</button>
+          <button type="button" class="btn-start" id="restartBtn">Start Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- STEP 4: SAVED QUIZZES LIBRARY -->
+    <section class="panel hidden" id="savedSection">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:8px;">
+        <div>
+          <h2 style="margin-bottom:4px;">Saved Quizzes</h2>
+          <p class="subtitle" style="margin:0;">Open, password-protect, or share any saved quiz with a short link.</p>
+        </div>
+        <button type="button" class="btn-secondary btn-sm" id="refreshSyncBtn">Refresh Sync</button>
+      </div>
+
+      <div class="saved-list" id="savedList"></div>
+    </section>
+  </div>
+
+  <!-- SET PASSWORD MODAL -->
+  <div class="modal-backdrop hidden" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="pwModalTitle">
+    <div class="modal-card">
+      <h3 id="pwModalTitle">Set Quiz Password</h3>
+      <p id="pwModalDesc">Only people with this password will be able to open or view the quiz (including anyone who opens your shared link).</p>
+      <label class="field-label" for="newPasswordInput">Password</label>
+      <input type="password" id="newPasswordInput" placeholder="Enter password..." autocomplete="new-password" />
+      <label class="field-label" for="confirmPasswordInput">Confirm Password</label>
+      <input type="password" id="confirmPasswordInput" placeholder="Re-enter password..." autocomplete="new-password" />
+      <p class="error-msg hidden" id="pwModalError" style="margin-top:8px;"></p>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="cancelPwBtn">Cancel</button>
+        <button type="button" class="btn-danger-ghost hidden" id="removePwBtn">Remove Password</button>
+        <button type="button" class="btn-primary" id="savePwBtn">Save Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SHARE LINK MODAL -->
+  <div class="modal-backdrop hidden" id="shareModal" role="dialog" aria-modal="true" aria-labelledby="shareModalTitle">
+    <div class="modal-card">
+      <h3 id="shareModalTitle">Share Quiz Link</h3>
+      <p id="shareModalDesc">Anyone who opens this short link can use the quiz.</p>
+      <input type="text" id="shareUrlInput" readonly />
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="closeShareBtn">Close</button>
+        <button type="button" class="btn-primary" id="copyShareBtn">Copy Link</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DELETE CONFIRM MODAL -->
+  <div class="modal-backdrop hidden" id="deleteModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Delete Saved Quiz?</h3>
+      <p id="deleteModalDesc">This will permanently remove this quiz from your saved list.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="cancelDeleteBtn">Cancel</button>
+        <button type="button" class="btn-stop" id="confirmDeleteBtn" style="flex:1;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "offline_flashcard_quiz_v2";
+      const LEGACY_KEY = "offline_flashcard_quiz_v1";
+
+      // ============================================================
+      // Pure-JS Offline SHA-256 + Authenticated Encryption
+      // ============================================================
+      function sha256Bytes(bytes) {
+        const K = [
+          0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+          0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+          0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+          0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+          0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+          0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+          0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+          0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+        ];
+        let h0=0x6a09e667, h1=0xbb67ae85, h2=0x3c6ef372, h3=0xa54ff53a,
+            h4=0x510e527f, h5=0x9b05688c, h6=0x1f83d9ab, h7=0x5be0cd19;
+
+        const bitLen = bytes.length * 8;
+        const paddedLen = Math.ceil((bytes.length + 9) / 64) * 64;
+        const buf = new Uint8Array(paddedLen);
+        buf.set(bytes);
+        buf[bytes.length] = 0x80;
+        const dv = new DataView(buf.buffer);
+        dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+        dv.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+        const W = new Uint32Array(64);
+        for (let off = 0; off < paddedLen; off += 64) {
+          for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = ((W[i-15] >>> 7) | (W[i-15] << 25)) ^ ((W[i-15] >>> 18) | (W[i-15] << 14)) ^ (W[i-15] >>> 3);
+            const s1 = ((W[i-2] >>> 17) | (W[i-2] << 15)) ^ ((W[i-2] >>> 19) | (W[i-2] << 13)) ^ (W[i-2] >>> 10);
+            W[i] = (W[i-16] + s0 + W[i-7] + s1) >>> 0;
+          }
+          let a=h0, b=h1, c=h2, d=h3, e=h4, f=h5, g=h6, h=h7;
+          for (let i = 0; i < 64; i++) {
+            const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+            const ch = (e & f) ^ ((~e) & g);
+            const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+            const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) >>> 0;
+            h = g; g = f; f = e; e = (d + t1) >>> 0;
+            d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+          }
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0;
+          h4 = (h4 + e) >>> 0; h5 = (h5 + f) >>> 0; h6 = (h6 + g) >>> 0; h7 = (h7 + h) >>> 0;
+        }
+        const out = new Uint8Array(32);
+        const odv = new DataView(out.buffer);
+        [h0,h1,h2,h3,h4,h5,h6,h7].forEach((v, i) => odv.setUint32(i * 4, v, false));
+        return out;
+      }
+
+      function strToBytes(str) { return new TextEncoder().encode(str); }
+      function bytesToStr(bytes) { return new TextDecoder().decode(bytes); }
+
+      function bytesToB64Url(bytes) {
+        let bin = "";
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      }
+
+      function b64UrlToBytes(b64url) {
+        let b64 = b64url.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const bin = atob(b64);
+        const out = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+
+      function randomBytes(len) {
+        const arr = new Uint8Array(len);
+        if (window.crypto && window.crypto.getRandomValues) {
+          window.crypto.getRandomValues(arr);
+        } else {
+          for (let i = 0; i < len; i++) arr[i] = Math.floor(Math.random() * 256);
+        }
+        return arr;
+      }
+
+      function generateShortId() {
+        const chars = "abcdefghijkmnpqrstuvwxyz23456789";
+        const rb = randomBytes(6);
+        let id = "";
+        for (let i = 0; i < 6; i++) id += chars[rb[i] % chars.length];
+        return id;
+      }
+
+      function deriveKey(password, saltBytes) {
+        const pwBytes = strToBytes(password);
+        let stateBytes = new Uint8Array(pwBytes.length + saltBytes.length);
+        stateBytes.set(pwBytes, 0);
+        stateBytes.set(saltBytes, pwBytes.length);
+        let h = sha256Bytes(stateBytes);
+        for (let i = 0; i < 600; i++) {
+          const next = new Uint8Array(32 + saltBytes.length);
+          next.set(h, 0);
+          next.set(saltBytes, 32);
+          h = sha256Bytes(next);
+        }
+        return h;
+      }
+
+      function keystreamXor(dataBytes, keyBytes, saltBytes) {
+        const out = new Uint8Array(dataBytes.length);
+        let blockIdx = 0;
+        for (let i = 0; i < dataBytes.length; i += 32) {
+          const ctr = new Uint8Array(32 + saltBytes.length + 4);
+          ctr.set(keyBytes, 0);
+          ctr.set(saltBytes, 32);
+          const dv = new DataView(ctr.buffer);
+          dv.setUint32(32 + saltBytes.length, blockIdx++, false);
+          const ks = sha256Bytes(ctr);
+          const chunk = Math.min(32, dataBytes.length - i);
+          for (let j = 0; j < chunk; j++) out[i + j] = dataBytes[i + j] ^ ks[j];
+        }
+        return out;
+      }
+
+      function computeMac(keyBytes, saltBytes, cipherBytes) {
+        const buf = new Uint8Array(32 + saltBytes.length + cipherBytes.length);
+        buf.set(keyBytes, 0);
+        buf.set(saltBytes, 32);
+        buf.set(cipherBytes, 32 + saltBytes.length);
+        return sha256Bytes(buf).slice(0, 16);
+      }
+
+      function encryptObject(obj, password) {
+        const plain = strToBytes(JSON.stringify(obj));
+        const salt = randomBytes(12);
+        const key = deriveKey(password, salt);
+        const cipher = keystreamXor(plain, key, salt);
+        const mac = computeMac(key, salt, cipher);
+        return { s: bytesToB64Url(salt), c: bytesToB64Url(cipher), m: bytesToB64Url(mac) };
+      }
+
+      function decryptObject(enc, password) {
+        try {
+          const salt = b64UrlToBytes(enc.s);
+          const cipher = b64UrlToBytes(enc.c);
+          const mac = b64UrlToBytes(enc.m);
+          const key = deriveKey(password, salt);
+          const expected = computeMac(key, salt, cipher);
+          if (mac.length !== expected.length) return null;
+          let diff = 0;
+          for (let i = 0; i < mac.length; i++) diff |= mac[i] ^ expected[i];
+          if (diff !== 0) return null;
+          const plain = keystreamXor(cipher, key, salt);
+          return JSON.parse(bytesToStr(plain));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      function encodePlainPayload(obj) {
+        return bytesToB64Url(strToBytes(JSON.stringify(obj)));
+      }
+
+      function decodePlainPayload(str) {
+        try {
+          return JSON.parse(bytesToStr(b64UrlToBytes(str)));
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // ============================================================
+      // App State & Cloud Sync Helper
+      // ============================================================
+      const state = {
+        rawText: "",
+        activeQuizId: null,
+        quizName: "",
+        quizPassword: "",
+        cards: [],
+        savedQuizzes: [],
+        cloudSyncAvailable: false,
+        pendingUnlock: null,
+        sharedImportRecord: null,
+        deleteTargetId: null,
+        currentIndex: 0,
+        isFlipped: false,
+        quizRunning: false,
+        elapsedSeconds: 0,
+        timerId: null,
+        viewedSet: new Set()
+      };
+
+      const canAttemptCloud = () =>
+        window.location.protocol === "https:" &&
+        !window.location.hostname.includes("scf.usercontent.goog") &&
+        navigator.onLine !== false;
+
+      // DOM elements
+      const syncBadge = document.getElementById("syncBadge");
+      const step1Pill = document.getElementById("step1Pill");
+      const step2Pill = document.getElementById("step2Pill");
+      const step3Pill = document.getElementById("step3Pill");
+      const step4Pill = document.getElementById("step4Pill");
+      const savedCountBadge = document.getElementById("savedCountBadge");
+
+      const sharedBanner = document.getElementById("sharedBanner");
+      const sharedBannerText = document.getElementById("sharedBannerText");
+      const saveSharedBtn = document.getElementById("saveSharedBtn");
+
+      const inputSection = document.getElementById("inputSection");
+      const proofreadSection = document.getElementById("proofreadSection");
+      const quizSection = document.getElementById("quizSection");
+      const savedSection = document.getElementById("savedSection");
+
+      const inputQuizName = document.getElementById("inputQuizName");
+      const quizInput = document.getElementById("quizInput");
+      const loadSampleBtn = document.getElementById("loadSampleBtn");
+      const clearInputBtn = document.getElementById("clearInputBtn");
+      const parseBtn = document.getElementById("parseBtn");
+
+      const quizNameInput = document.getElementById("quizNameInput");
+      const proofLockPill = document.getElementById("proofLockPill");
+      const proofSetPasswordBtn = document.getElementById("proofSetPasswordBtn");
+      const saveQuizBtn = document.getElementById("saveQuizBtn");
+      const proofShareBtn = document.getElementById("proofShareBtn");
+      const proofreadList = document.getElementById("proofreadList");
+      const backToInputBtn = document.getElementById("backToInputBtn");
+      const addCardBtn = document.getElementById("addCardBtn");
+      const convertBtn = document.getElementById("convertBtn");
+
+      const timerDot = document.getElementById("timerDot");
+      const timerDisplay = document.getElementById("timerDisplay");
+      const cardCounter = document.getElementById("cardCounter");
+      const stopBtn = document.getElementById("stopBtn");
+
+      const unlockView = document.getElementById("unlockView");
+      const unlockTitle = document.getElementById("unlockTitle");
+      const unlockSubtitle = document.getElementById("unlockSubtitle");
+      const unlockForm = document.getElementById("unlockForm");
+      const unlockPasswordInput = document.getElementById("unlockPasswordInput");
+      const unlockError = document.getElementById("unlockError");
+
+      const readyView = document.getElementById("readyView");
+      const readyLockPill = document.getElementById("readyLockPill");
+      const readyTitle = document.getElementById("readyTitle");
+      const editCardsFromReadyBtn = document.getElementById("editCardsFromReadyBtn");
+      const readySetPasswordBtn = document.getElementById("readySetPasswordBtn");
+      const readyShareBtn = document.getElementById("readyShareBtn");
+      const startBtn = document.getElementById("startBtn");
+
+      const activeQuizView = document.getElementById("activeQuizView");
+      const cardStage = document.getElementById("cardStage");
+      const flashcard = document.getElementById("flashcard");
+      const frontLabel = document.getElementById("frontLabel");
+      const backLabel = document.getElementById("backLabel");
+      const questionText = document.getElementById("questionText");
+      const answerText = document.getElementById("answerText");
+      const typedAnswerInput = document.getElementById("typedAnswerInput");
+      const typedComparison = document.getElementById("typedComparison");
+      const prevBtn = document.getElementById("prevBtn");
+      const nextBtn = document.getElementById("nextBtn");
+
+      const summaryView = document.getElementById("summaryView");
+      const summaryTime = document.getElementById("summaryTime");
+      const summaryCards = document.getElementById("summaryCards");
+      const editFromSummaryBtn = document.getElementById("editFromSummaryBtn");
+      const toSavedFromSummaryBtn = document.getElementById("toSavedFromSummaryBtn");
+      const restartBtn = document.getElementById("restartBtn");
+
+      const savedList = document.getElementById("savedList");
+      const refreshSyncBtn = document.getElementById("refreshSyncBtn");
+
+      const passwordModal = document.getElementById("passwordModal");
+      const pwModalTitle = document.getElementById("pwModalTitle");
+      const pwModalDesc = document.getElementById("pwModalDesc");
+      const newPasswordInput = document.getElementById("newPasswordInput");
+      const confirmPasswordInput = document.getElementById("confirmPasswordInput");
+      const pwModalError = document.getElementById("pwModalError");
+      const cancelPwBtn = document.getElementById("cancelPwBtn");
+      const removePwBtn = document.getElementById("removePwBtn");
+      const savePwBtn = document.getElementById("savePwBtn");
+
+      const shareModal = document.getElementById("shareModal");
+      const shareModalTitle = document.getElementById("shareModalTitle");
+      const shareModalDesc = document.getElementById("shareModalDesc");
+      const shareUrlInput = document.getElementById("shareUrlInput");
+      const closeShareBtn = document.getElementById("closeShareBtn");
+      const copyShareBtn = document.getElementById("copyShareBtn");
+
+      const deleteModal = document.getElementById("deleteModal");
+      const deleteModalDesc = document.getElementById("deleteModalDesc");
+      const cancelDeleteBtn = document.getElementById("cancelDeleteBtn");
+      const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
+
+      const toastEl = document.getElementById("toast");
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function updateSyncBadge(synced) {
+        state.cloudSyncAvailable = synced;
+        syncBadge.classList.toggle("local", !synced);
+        syncBadge.textContent = synced ? "Cloud Synced" : "Local Mode";
+      }
+
+      function saveToStorage() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            rawText: quizInput.value,
+            savedQuizzes: state.savedQuizzes
+          }));
+        } catch (e) {}
+        updateSavedBadge();
+      }
+
+      function loadFromStorage() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (parsed.rawText) quizInput.value = parsed.rawText;
+            if (Array.isArray(parsed.savedQuizzes)) state.savedQuizzes = parsed.savedQuizzes;
+          } else {
+            const legacy = localStorage.getItem(LEGACY_KEY);
+            if (legacy) {
+              const parsed = JSON.parse(legacy);
+              if (parsed.rawText) quizInput.value = parsed.rawText;
+            }
+          }
+        } catch (e) {}
+        updateSavedBadge();
+      }
+
+      async function syncFromCloud() {
+        if (!canAttemptCloud()) {
+          updateSyncBadge(false);
+          return false;
+        }
+        try {
+          const res = await fetch("/api/quizzes", { cache: "no-store" });
+          if (!res.ok) {
+            updateSyncBadge(false);
+            return false;
+          }
+          const data = await res.json();
+          if (data && Array.isArray(data.quizzes)) {
+            const cloudMap = new Map(data.quizzes.map(q => [q.id, q]));
+            // Keep any local quizzes not yet pushed, and merge cloud metadata
+            const merged = [...data.quizzes];
+            state.savedQuizzes.forEach((localQ) => {
+              if (!cloudMap.has(localQ.id)) merged.push(localQ);
+            });
+            // Preserve locally cached cards for unlocked quizzes if cloud index only returned metadata
+            const oldById = new Map(state.savedQuizzes.map(q => [q.id, q]));
+            state.savedQuizzes = merged.map((q) => {
+              const prev = oldById.get(q.id);
+              if (prev && !q.cards && !q.enc && (prev.cards || prev.enc)) {
+                return { ...q, cards: prev.cards, enc: prev.enc };
+              }
+              return q;
+            });
+            saveToStorage();
+            updateSyncBadge(true);
+            return true;
+          }
+        } catch (e) {
+          updateSyncBadge(false);
+        }
+        return false;
+      }
+
+      async function pushQuizToCloud(record) {
+        if (!canAttemptCloud()) return false;
+        try {
+          const res = await fetch("/api/quizzes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(record)
+          });
+          if (res.ok) {
+            updateSyncBadge(true);
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+
+      async function fetchQuizFromCloud(id) {
+        if (!canAttemptCloud()) return null;
+        try {
+          const res = await fetch(`/api/quizzes/${encodeURIComponent(id)}`, { cache: "no-store" });
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (data && data.quiz) {
+            updateSyncBadge(true);
+            return data.quiz;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      async function deleteQuizFromCloud(id) {
+        if (!canAttemptCloud()) return false;
+        try {
+          const res = await fetch(`/api/quizzes/${encodeURIComponent(id)}`, { method: "DELETE" });
+          return res.ok;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function updateSavedBadge() {
+        savedCountBadge.textContent = String(state.savedQuizzes.length);
+      }
+
+      function updateLockPills() {
+        const locked = Boolean(state.quizPassword);
+        [proofLockPill, readyLockPill].forEach((pill) => {
+          pill.classList.toggle("locked", locked);
+          pill.classList.toggle("open", !locked);
+          pill.textContent = locked ? "Password Protected" : "No Password";
+        });
+        proofSetPasswordBtn.textContent = locked ? "Change Password" : "Set Password";
+        readySetPasswordBtn.textContent = locked ? "Change Password" : "Set Password";
+      }
+
+      // Smart offline parser + "..." failsafe
+      function parseQuizText(raw) {
+        const text = raw.replace(/\r\n/g, "\n").trim();
+        if (!text) return [];
+
+        const lines = text.split("\n");
+        const blocks = [];
+        let currentBlock = [];
+        const startRegex = /^\s*(?:Q(?:uestion)?\s*)?(\d+)\s*[.)]\s+(.*)$/i;
+
+        for (const line of lines) {
+          const match = line.match(startRegex);
+          if (match) {
+            if (currentBlock.length > 0) blocks.push(currentBlock.join("\n").trim());
+            currentBlock = [match[2].trim()];
+          } else if (currentBlock.length > 0) {
+            currentBlock.push(line);
+          } else if (line.trim()) {
+            currentBlock = [line.trim()];
+          }
+        }
+        if (currentBlock.length > 0) blocks.push(currentBlock.join("\n").trim());
+
+        return blocks.map((block, idx) => {
+          const id = Date.now() + idx;
+          if (block.includes("...")) {
+            const parts = block.split("...");
+            const q = parts[0].trim();
+            const a = parts.slice(1).join("...").trim();
+            return { id, question: q, answer: a, method: a ? "failsafe" : "warn", userTyped: "" };
+          }
+          const markerMatch = block.match(/^([\s\S]*?)(?:\n|\s)+(?:Answer|Ans|A|Solution)\s*[:\-]\s*([\s\S]+)$/i);
+          if (markerMatch) {
+            return { id, question: markerMatch[1].trim(), answer: markerMatch[2].trim(), method: "ai", userTyped: "" };
+          }
+          const qMarkIdx = block.indexOf("?");
+          if (qMarkIdx !== -1 && qMarkIdx < block.length - 1) {
+            const q = block.slice(0, qMarkIdx + 1).trim();
+            const a = block.slice(qMarkIdx + 1).replace(/^[\s:\-–—]+/, "").trim();
+            if (a) return { id, question: q, answer: a, method: "ai", userTyped: "" };
+          }
+          const subLines = block.split("\n").map(s => s.trim()).filter(Boolean);
+          if (subLines.length >= 2) {
+            return { id, question: subLines[0], answer: subLines.slice(1).join("\n"), method: "ai", userTyped: "" };
+          }
+          const sepMatch = block.match(/^(.+?)\s+(?:->|=>|—|–|=|-|:)\s+(.+)$/);
+          if (sepMatch) {
+            return { id, question: sepMatch[1].trim(), answer: sepMatch[2].trim(), method: "ai", userTyped: "" };
+          }
+          return { id, question: block, answer: "", method: "warn", userTyped: "" };
+        });
+      }
+
+      function setStep(step) {
+        inputSection.classList.toggle("hidden", step !== 1);
+        proofreadSection.classList.toggle("hidden", step !== 2);
+        quizSection.classList.toggle("hidden", step !== 3);
+        savedSection.classList.toggle("hidden", step !== 4);
+
+        const pills = [step1Pill, step2Pill, step3Pill, step4Pill];
+        pills.forEach((pill, i) => {
+          pill.classList.remove("active", "done");
+          if (i + 1 === step) {
+            pill.classList.add("active");
+          } else if (step <= 3 && i + 1 < step) {
+            pill.classList.add("done");
+          }
+        });
+
+        if (step === 2) {
+          quizNameInput.value = state.quizName || inputQuizName.value.trim();
+          updateLockPills();
+          renderProofread();
+        } else if (step === 4) {
+          stopTimer();
+          state.quizRunning = false;
+          renderSavedQuizzes();
+        }
+      }
+
+      function buildQuizRecord(id, name, cards, password) {
+        const cleanCards = cards.map(c => ({
+          q: String(c.question || c.q || "").trim(),
+          a: String(c.answer || c.a || "").trim()
+        })).filter(c => c.q || c.a);
+
+        const record = {
+          id: id || generateShortId(),
+          name: (name || "").trim() || "Untitled Quiz",
+          updatedAt: Date.now(),
+          count: cleanCards.length,
+          locked: Boolean(password)
+        };
+
+        if (password) {
+          record.enc = encryptObject(cleanCards, password);
+        } else {
+          record.cards = cleanCards;
+        }
+        return record;
+      }
+
+      async function saveCurrentQuizToLibrary(silent) {
+        const name = (quizNameInput.value || state.quizName || inputQuizName.value || "").trim() || "Untitled Quiz";
+        const validCards = state.cards.filter(c => (c.question || "").trim() || (c.answer || "").trim());
+        if (validCards.length === 0) {
+          if (!silent) showToast("Add at least one card before saving.");
+          return null;
+        }
+        state.quizName = name;
+        quizNameInput.value = name;
+        inputQuizName.value = name;
+
+        const record = buildQuizRecord(state.activeQuizId, name, validCards, state.quizPassword);
+        state.activeQuizId = record.id;
+
+        const existingIdx = state.savedQuizzes.findIndex(q => q.id === record.id);
+        if (existingIdx >= 0) {
+          state.savedQuizzes[existingIdx] = record;
+        } else {
+          state.savedQuizzes.unshift(record);
+        }
+
+        saveToStorage();
+        const synced = await pushQuizToCloud(record);
+        if (!silent) {
+          const syncMsg = synced ? " & synced to cloud" : "";
+          showToast(record.locked ? `Saved "${record.name}" (Locked)${syncMsg}` : `Saved "${record.name}"${syncMsg}`);
+        }
+        return record;
+      }
+
+      function renderProofread() {
+        proofreadList.innerHTML = "";
+        if (state.cards.length === 0) {
+          proofreadList.innerHTML = '<p class="subtitle">No cards yet. Click "+ Add Card" or go back to paste a quiz.</p>';
+          return;
+        }
+
+        state.cards.forEach((card, index) => {
+          const item = document.createElement("div");
+          item.className = "proof-item";
+
+          const tagClass = card.method === "failsafe" ? "tag-failsafe" : (card.answer.trim() ? "tag-ai" : "tag-warn");
+          const tagLabel = card.method === "failsafe" ? "Split via ..." : (card.answer.trim() ? "Auto-detected" : "Needs Answer");
+
+          item.innerHTML = `
+            <div class="proof-header">
+              <span class="proof-num">Card #${index + 1}</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="parse-tag ${tagClass}">${tagLabel}</span>
+                <button type="button" class="btn-danger-ghost" data-delete="${index}">Delete</button>
+              </div>
+            </div>
+            <label class="field-label">Question</label>
+            <textarea data-field="question" data-idx="${index}">${escapeHtml(card.question)}</textarea>
+            <label class="field-label">Answer</label>
+            <textarea data-field="answer" data-idx="${index}" placeholder="Enter answer...">${escapeHtml(card.answer)}</textarea>
+          `;
+          proofreadList.appendChild(item);
+        });
+      }
+
+      function renderSavedQuizzes() {
+        savedList.innerHTML = "";
+
+        if (state.savedQuizzes.length === 0) {
+          savedList.innerHTML = `
+            <div class="empty-state">
+              <p style="margin:0 0 10px;">No saved quizzes yet.</p>
+              <button type="button" class="btn-primary btn-sm" id="createFirstQuizBtn">Create Your First Quiz</button>
+            </div>
+          `;
+          const btn = document.getElementById("createFirstQuizBtn");
+          if (btn) btn.addEventListener("click", () => setStep(1));
+          return;
+        }
+
+        state.savedQuizzes.forEach((q) => {
+          const card = document.createElement("div");
+          card.className = "saved-card";
+          const dateStr = new Date(q.updatedAt || Date.now()).toLocaleDateString();
+          const lockHtml = q.locked
+            ? '<span class="lock-pill locked">Password Protected</span>'
+            : '<span class="lock-pill open">Open</span>';
+
+          card.innerHTML = `
+            <div class="saved-card-top">
+              <div>
+                <div class="saved-title">${escapeHtml(q.name)}</div>
+                <div class="saved-meta">${q.count} card${q.count === 1 ? "" : "s"} &middot; ${escapeHtml(dateStr)}</div>
+              </div>
+              ${lockHtml}
+            </div>
+            <div class="saved-actions">
+              <button type="button" class="btn-start btn-sm" style="flex:0;padding:8px 16px;font-size:0.86rem;" data-action="open" data-id="${escapeHtml(q.id)}">Take Quiz</button>
+              <button type="button" class="btn-purple btn-sm" data-action="share" data-id="${escapeHtml(q.id)}">Share Link</button>
+              <button type="button" class="btn-amber btn-sm" data-action="password" data-id="${escapeHtml(q.id)}">${q.locked ? "Change Password" : "Set Password"}</button>
+              <button type="button" class="btn-secondary btn-sm" data-action="edit" data-id="${escapeHtml(q.id)}">Edit</button>
+              <button type="button" class="btn-danger-ghost btn-sm" data-action="delete" data-id="${escapeHtml(q.id)}">Delete</button>
+            </div>
+          `;
+          savedList.appendChild(card);
+        });
+      }
+
+      async function ensureFullRecord(record) {
+        if (record.cards || record.enc) return record;
+        const fetched = await fetchQuizFromCloud(record.id);
+        if (fetched) {
+          const idx = state.savedQuizzes.findIndex(q => q.id === record.id);
+          if (idx >= 0) state.savedQuizzes[idx] = fetched;
+          saveToStorage();
+          return fetched;
+        }
+        return record;
+      }
+
+      async function openQuizRecord(record, mode) {
+        stopTimer();
+        state.quizRunning = false;
+        timerDisplay.textContent = "00:00";
+
+        const fullRecord = await ensureFullRecord(record);
+
+        if (fullRecord.locked && fullRecord.enc) {
+          state.pendingUnlock = { quizObj: fullRecord, mode: mode || "play" };
+          unlockTitle.textContent = `"${fullRecord.name}" is Locked`;
+          unlockSubtitle.textContent = "Enter the password to view and access this quiz.";
+          unlockPasswordInput.value = "";
+          unlockError.classList.add("hidden");
+
+          unlockView.classList.remove("hidden");
+          readyView.classList.add("hidden");
+          activeQuizView.classList.add("hidden");
+          summaryView.classList.add("hidden");
+          stopBtn.classList.add("hidden");
+          cardCounter.textContent = `0 / ${fullRecord.count || 0}`;
+          setStep(3);
+          setTimeout(() => unlockPasswordInput.focus(), 50);
+          return;
+        }
+
+        if (!fullRecord.cards) {
+          showToast("Could not load quiz cards while offline.");
+          return;
+        }
+
+        const rawCards = fullRecord.cards.map((c, idx) => ({
+          id: Date.now() + idx,
+          question: c.q || c.question || "",
+          answer: c.a || c.answer || "",
+          method: "ai",
+          userTyped: ""
+        }));
+
+        loadUnlockedCardsIntoApp(fullRecord, rawCards, "", mode || "play");
+      }
+
+      function loadUnlockedCardsIntoApp(record, cards, passwordUsed, mode) {
+        state.activeQuizId = record.id || null;
+        state.quizName = record.name || "Untitled Quiz";
+        state.quizPassword = passwordUsed || "";
+        state.cards = cards;
+        quizNameInput.value = state.quizName;
+        inputQuizName.value = state.quizName;
+        updateLockPills();
+
+        if (mode === "edit") {
+          setStep(2);
+          return;
+        }
+
+        if (mode === "password") {
+          setStep(4);
+          openPasswordModal(record.id, cards, passwordUsed);
+          return;
+        }
+
+        cardCounter.textContent = `0 / ${state.cards.length}`;
+        readyTitle.textContent = `${state.quizName} (${state.cards.length} Card${state.cards.length === 1 ? "" : "s"})`;
+        unlockView.classList.add("hidden");
+        readyView.classList.remove("hidden");
+        activeQuizView.classList.add("hidden");
+        summaryView.classList.add("hidden");
+        stopBtn.classList.add("hidden");
+        setStep(3);
+      }
+
+      // ============================================================
+      // Password Modal
+      // ============================================================
+      let pwModalContext = null;
+
+      function openPasswordModal(targetId, cards, currentPassword) {
+        pwModalContext = { targetId, cards, currentPassword: currentPassword || "" };
+        const hasPw = Boolean(pwModalContext.currentPassword);
+        pwModalTitle.textContent = hasPw ? "Change or Remove Password" : "Set Quiz Password";
+        pwModalDesc.textContent = "Only people with this password will be able to open or view the quiz (including via your shared link).";
+        newPasswordInput.value = "";
+        confirmPasswordInput.value = "";
+        pwModalError.classList.add("hidden");
+        removePwBtn.classList.toggle("hidden", !hasPw);
+        passwordModal.classList.remove("hidden");
+        setTimeout(() => newPasswordInput.focus(), 50);
+      }
+
+      function closePasswordModal() {
+        passwordModal.classList.add("hidden");
+        pwModalContext = null;
+      }
+
+      savePwBtn.addEventListener("click", async () => {
+        if (!pwModalContext) return;
+        const pw1 = newPasswordInput.value;
+        const pw2 = confirmPasswordInput.value;
+        if (!pw1.trim()) {
+          pwModalError.textContent = "Please enter a password.";
+          pwModalError.classList.remove("hidden");
+          return;
+        }
+        if (pw1 !== pw2) {
+          pwModalError.textContent = "Passwords do not match.";
+          pwModalError.classList.remove("hidden");
+          return;
+        }
+
+        if (pwModalContext.targetId) {
+          const idx = state.savedQuizzes.findIndex(q => q.id === pwModalContext.targetId);
+          if (idx >= 0) {
+            const q = state.savedQuizzes[idx];
+            const updated = buildQuizRecord(q.id, q.name, pwModalContext.cards, pw1);
+            state.savedQuizzes[idx] = updated;
+            if (state.activeQuizId === q.id) state.quizPassword = pw1;
+            saveToStorage();
+            await pushQuizToCloud(updated);
+            renderSavedQuizzes();
+            updateLockPills();
+            showToast(`Password set for "${q.name}"`);
+          }
+        } else {
+          state.quizPassword = pw1;
+          updateLockPills();
+          await saveCurrentQuizToLibrary(true);
+          showToast("Password set and quiz saved!");
+        }
+        closePasswordModal();
+      });
+
+      removePwBtn.addEventListener("click", async () => {
+        if (!pwModalContext) return;
+        if (pwModalContext.targetId) {
+          const idx = state.savedQuizzes.findIndex(q => q.id === pwModalContext.targetId);
+          if (idx >= 0) {
+            const q = state.savedQuizzes[idx];
+            const updated = buildQuizRecord(q.id, q.name, pwModalContext.cards, "");
+            state.savedQuizzes[idx] = updated;
+            if (state.activeQuizId === q.id) state.quizPassword = "";
+            saveToStorage();
+            await pushQuizToCloud(updated);
+            renderSavedQuizzes();
+            updateLockPills();
+            showToast(`Password removed from "${q.name}"`);
+          }
+        } else {
+          state.quizPassword = "";
+          updateLockPills();
+          if (state.activeQuizId) await saveCurrentQuizToLibrary(true);
+          showToast("Password removed.");
+        }
+        closePasswordModal();
+      });
+
+      cancelPwBtn.addEventListener("click", closePasswordModal);
+
+      // ============================================================
+      // Short Share Link Modal
+      // ============================================================
+      function getBaseOriginUrl() {
+        return window.location.origin && window.location.origin !== "null"
+          ? window.location.origin + window.location.pathname
+          : window.location.href.split("#")[0].split("?")[0];
+      }
+
+      async function openShareModalForRecord(record) {
+        const fullRecord = await ensureFullRecord(record);
+        const synced = await pushQuizToCloud(fullRecord);
+        const base = getBaseOriginUrl();
+        const url = synced
+          ? `${base}?q=${encodeURIComponent(fullRecord.id)}`
+          : `${base}#quiz=${encodePlainPayload(fullRecord)}`;
+
+        shareModalTitle.textContent = `Share "${fullRecord.name}"`;
+        shareModalDesc.textContent = synced
+          ? (fullRecord.locked
+              ? "Short link ready! It is password-protected—share this link and send the password separately."
+              : "Short link ready! Anyone who opens this link can take the quiz.")
+          : "Cloud sync is not active in local preview, so a direct link was generated. Deploy with Cloudflare KV for short ?q= links.";
+        shareUrlInput.value = url;
+        shareModal.classList.remove("hidden");
+        setTimeout(() => shareUrlInput.select(), 50);
+      }
+
+      copyShareBtn.addEventListener("click", () => {
+        const text = shareUrlInput.value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => {
+            showToast("Link copied!");
+          }).catch(() => fallbackCopy());
+        } else {
+          fallbackCopy();
+        }
+      });
+
+      function fallbackCopy() {
+        shareUrlInput.focus();
+        shareUrlInput.select();
+        try {
+          document.execCommand("copy");
+          showToast("Link copied!");
+        } catch (e) {
+          showToast("Select and copy the link above.");
+        }
+      }
+
+      closeShareBtn.addEventListener("click", () => shareModal.classList.add("hidden"));
+
+      // ============================================================
+      // Delete Modal
+      // ============================================================
+      cancelDeleteBtn.addEventListener("click", () => {
+        state.deleteTargetId = null;
+        deleteModal.classList.add("hidden");
+      });
+
+      confirmDeleteBtn.addEventListener("click", async () => {
+        if (!state.deleteTargetId) return;
+        const idx = state.savedQuizzes.findIndex(q => q.id === state.deleteTargetId);
+        if (idx >= 0) {
+          const removed = state.savedQuizzes.splice(idx, 1)[0];
+          if (state.activeQuizId === removed.id) state.activeQuizId = null;
+          saveToStorage();
+          await deleteQuizFromCloud(removed.id);
+          renderSavedQuizzes();
+          showToast(`Deleted "${removed.name}"`);
+        }
+        state.deleteTargetId = null;
+        deleteModal.classList.add("hidden");
+      });
+
+      // ============================================================
+      // Unlock Form Submission
+      // ============================================================
+      unlockForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!state.pendingUnlock) return;
+        const pw = unlockPasswordInput.value;
+        const { quizObj, mode } = state.pendingUnlock;
+        const decrypted = decryptObject(quizObj.enc, pw);
+        if (!decrypted || !Array.isArray(decrypted)) {
+          unlockError.classList.remove("hidden");
+          return;
+        }
+        unlockError.classList.add("hidden");
+        state.pendingUnlock = null;
+
+        const cards = decrypted.map((c, idx) => ({
+          id: Date.now() + idx,
+          question: c.q || c.question || "",
+          answer: c.a || c.answer || "",
+          method: "ai",
+          userTyped: ""
+        }));
+
+        loadUnlockedCardsIntoApp(quizObj, cards, pw, mode);
+        showToast("Quiz unlocked!");
+      });
+
+      // ============================================================
+      // Timer & Quiz Playback
+      // ============================================================
+      function formatTime(totalSeconds) {
+        const mins = Math.floor(totalSeconds / 60);
+        const secs = totalSeconds % 60;
+        return String(mins).padStart(2, "0") + ":" + String(secs).padStart(2, "0");
+      }
+
+      function startTimer() {
+        stopTimer();
+        state.elapsedSeconds = 0;
+        timerDisplay.textContent = "00:00";
+        timerDot.classList.add("running");
+        state.timerId = setInterval(() => {
+          state.elapsedSeconds += 1;
+          timerDisplay.textContent = formatTime(state.elapsedSeconds);
+        }, 1000);
+      }
+
+      function stopTimer() {
+        if (state.timerId !== null) {
+          clearInterval(state.timerId);
+          state.timerId = null;
+        }
+        timerDot.classList.remove("running");
+      }
+
+      function renderCard() {
+        const total = state.cards.length;
+        if (total === 0) return;
+
+        const card = state.cards[state.currentIndex];
+        state.viewedSet.add(state.currentIndex);
+
+        cardCounter.textContent = `${state.currentIndex + 1} / ${total}`;
+        frontLabel.textContent = `Question ${state.currentIndex + 1}`;
+        backLabel.textContent = `Answer ${state.currentIndex + 1}`;
+        questionText.textContent = card.question || "(No question text)";
+        answerText.textContent = card.answer || "(No answer provided)";
+
+        flashcard.classList.toggle("flipped", state.isFlipped);
+        typedAnswerInput.value = card.userTyped || "";
+
+        if (state.isFlipped && card.userTyped && card.userTyped.trim()) {
+          typedComparison.classList.remove("hidden");
+          typedComparison.innerHTML = `<strong>Your typed answer:</strong> ${escapeHtml(card.userTyped)}`;
+        } else {
+          typedComparison.classList.add("hidden");
+          typedComparison.textContent = "";
+        }
+
+        prevBtn.disabled = state.currentIndex === 0;
+        nextBtn.disabled = state.currentIndex === total - 1;
+      }
+
+      function flipCard() {
+        if (!state.quizRunning) return;
+        state.isFlipped = !state.isFlipped;
+        renderCard();
+      }
+
+      function goToCard(newIndex) {
+        if (!state.quizRunning) return;
+        if (newIndex < 0 || newIndex >= state.cards.length) return;
+        state.currentIndex = newIndex;
+        state.isFlipped = false;
+        renderCard();
+      }
+
+      function startQuiz() {
+        if (state.cards.length === 0) {
+          showToast("Add at least 1 flashcard first.");
+          return;
+        }
+        state.cards.forEach(c => { c.userTyped = ""; });
+        state.currentIndex = 0;
+        state.isFlipped = false;
+        state.viewedSet = new Set([0]);
+        state.quizRunning = true;
+
+        unlockView.classList.add("hidden");
+        readyView.classList.add("hidden");
+        summaryView.classList.add("hidden");
+        activeQuizView.classList.remove("hidden");
+        stopBtn.classList.remove("hidden");
+
+        startTimer();
+        renderCard();
+      }
+
+      function stopQuiz() {
+        state.quizRunning = false;
+        stopTimer();
+        activeQuizView.classList.add("hidden");
+        stopBtn.classList.add("hidden");
+        summaryView.classList.remove("hidden");
+
+        summaryTime.textContent = formatTime(state.elapsedSeconds);
+        summaryCards.textContent = `${state.viewedSet.size} / ${state.cards.length}`;
+      }
+
+      // ============================================================
+      // Navigation & Event Listeners
+      // ============================================================
+      step1Pill.addEventListener("click", () => {
+        stopTimer();
+        state.quizRunning = false;
+        setStep(1);
+      });
+      step2Pill.addEventListener("click", () => {
+        if (state.pendingUnlock) {
+          showToast("Unlock the quiz with the password first.");
+          return;
+        }
+        stopTimer();
+        state.quizRunning = false;
+        setStep(2);
+      });
+      step3Pill.addEventListener("click", () => {
+        if (state.cards.length === 0 && !state.pendingUnlock) {
+          showToast("Create or open a quiz first.");
+          return;
+        }
+        setStep(3);
+      });
+      step4Pill.addEventListener("click", async () => {
+        setStep(4);
+        if (await syncFromCloud()) renderSavedQuizzes();
+      });
+
+      refreshSyncBtn.addEventListener("click", async () => {
+        const ok = await syncFromCloud();
+        renderSavedQuizzes();
+        showToast(ok ? "Synced with cloud!" : "Offline or no cloud backend connected.");
+      });
+
+      loadSampleBtn.addEventListener("click", () => {
+        inputQuizName.value = "General Knowledge Sample";
+        quizInput.value = [
+          "1. What is the capital of Missouri? ... Jefferson City",
+          "2. Which planet is known as the Red Planet?\nAnswer: Mars",
+          "3. What is the chemical symbol for gold? Au",
+          "4. How many minutes are in 2 hours? ... 120 minutes",
+          "5. Who wrote Romeo and Juliet?\nWilliam Shakespeare"
+        ].join("\n\n");
+        saveToStorage();
+        showToast("Sample quiz loaded!");
+      });
+
+      clearInputBtn.addEventListener("click", () => {
+        inputQuizName.value = "";
+        quizInput.value = "";
+        state.activeQuizId = null;
+        state.quizName = "";
+        state.quizPassword = "";
+        saveToStorage();
+      });
+
+      parseBtn.addEventListener("click", () => {
+        const raw = quizInput.value.trim();
+        if (!raw) {
+          showToast("Please paste your quiz text first.");
+          return;
+        }
+        state.rawText = raw;
+        state.activeQuizId = null;
+        state.quizPassword = "";
+        state.quizName = inputQuizName.value.trim() || "Untitled Quiz";
+        state.cards = parseQuizText(raw);
+        sharedBanner.classList.add("hidden");
+        state.sharedImportRecord = null;
+        saveToStorage();
+        setStep(2);
+      });
+
+      quizNameInput.addEventListener("input", () => {
+        state.quizName = quizNameInput.value;
+      });
+
+      proofreadList.addEventListener("input", (e) => {
+        const target = e.target;
+        const idx = Number(target.getAttribute("data-idx"));
+        const field = target.getAttribute("data-field");
+        if (!Number.isNaN(idx) && field && state.cards[idx]) {
+          state.cards[idx][field] = target.value;
+        }
+      });
+
+      proofreadList.addEventListener("click", (e) => {
+        const delBtn = e.target.closest("[data-delete]");
+        if (!delBtn) return;
+        const idx = Number(delBtn.getAttribute("data-delete"));
+        state.cards.splice(idx, 1);
+        renderProofread();
+      });
+
+      backToInputBtn.addEventListener("click", () => setStep(1));
+
+      addCardBtn.addEventListener("click", () => {
+        state.cards.push({ id: Date.now(), question: "", answer: "", method: "ai", userTyped: "" });
+        renderProofread();
+      });
+
+      proofSetPasswordBtn.addEventListener("click", () => {
+        openPasswordModal(null, state.cards, state.quizPassword);
+      });
+
+      readySetPasswordBtn.addEventListener("click", () => {
+        openPasswordModal(null, state.cards, state.quizPassword);
+      });
+
+      saveQuizBtn.addEventListener("click", () => saveCurrentQuizToLibrary(false));
+
+      proofShareBtn.addEventListener("click", async () => {
+        const rec = await saveCurrentQuizToLibrary(true);
+        if (rec) openShareModalForRecord(rec);
+      });
+
+      readyShareBtn.addEventListener("click", async () => {
+        const rec = await saveCurrentQuizToLibrary(true);
+        if (rec) openShareModalForRecord(rec);
+      });
+
+      convertBtn.addEventListener("click", async () => {
+        const valid = state.cards.filter(c => (c.question || "").trim() || (c.answer || "").trim());
+        if (valid.length === 0) {
+          showToast("Please enter at least one question.");
+          return;
+        }
+        state.cards = valid;
+        await saveCurrentQuizToLibrary(true);
+
+        stopTimer();
+        state.quizRunning = false;
+        timerDisplay.textContent = "00:00";
+        cardCounter.textContent = `0 / ${state.cards.length}`;
+        readyTitle.textContent = `${state.quizName || "Flashcard Deck"} (${state.cards.length} Card${state.cards.length === 1 ? "" : "s"})`;
+        updateLockPills();
+
+        unlockView.classList.add("hidden");
+        readyView.classList.remove("hidden");
+        activeQuizView.classList.add("hidden");
+        summaryView.classList.add("hidden");
+        stopBtn.classList.add("hidden");
+        setStep(3);
+      });
+
+      editCardsFromReadyBtn.addEventListener("click", () => setStep(2));
+      editFromSummaryBtn.addEventListener("click", () => setStep(2));
+      toSavedFromSummaryBtn.addEventListener("click", () => setStep(4));
+
+      startBtn.addEventListener("click", startQuiz);
+      restartBtn.addEventListener("click", startQuiz);
+      stopBtn.addEventListener("click", stopQuiz);
+
+      savedList.addEventListener("click", async (e) => {
+        const btn = e.target.closest("[data-action]");
+        if (!btn) return;
+        const action = btn.getAttribute("data-action");
+        const id = btn.getAttribute("data-id");
+        const record = state.savedQuizzes.find(q => q.id === id);
+        if (!record) return;
+
+        if (action === "open") {
+          sharedBanner.classList.add("hidden");
+          await openQuizRecord(record, "play");
+        } else if (action === "edit") {
+          sharedBanner.classList.add("hidden");
+          await openQuizRecord(record, "edit");
+        } else if (action === "share") {
+          await openShareModalForRecord(record);
+        } else if (action === "password") {
+          const full = await ensureFullRecord(record);
+          if (full.locked) {
+            await openQuizRecord(full, "password");
+          } else {
+            const rawCards = (full.cards || []).map((c, idx) => ({
+              id: Date.now() + idx,
+              question: c.q || c.question || "",
+              answer: c.a || c.answer || ""
+            }));
+            openPasswordModal(full.id, rawCards, "");
+          }
+        } else if (action === "delete") {
+          state.deleteTargetId = record.id;
+          deleteModalDesc.textContent = `Delete "${record.name}" (${record.count} cards)? This cannot be undone.`;
+          deleteModal.classList.remove("hidden");
+        }
+      });
+
+      saveSharedBtn.addEventListener("click", async () => {
+        if (!state.sharedImportRecord) return;
+        const rec = state.sharedImportRecord;
+        const existsIdx = state.savedQuizzes.findIndex(q => q.id === rec.id);
+        if (existsIdx >= 0) state.savedQuizzes[existsIdx] = rec;
+        else state.savedQuizzes.unshift(rec);
+        saveToStorage();
+        await pushQuizToCloud(rec);
+        sharedBanner.classList.add("hidden");
+        showToast(`Saved "${rec.name}" to your Saved Quizzes!`);
+      });
+
+      // Card click & swipe
+      let startX = 0;
+      let startY = 0;
+      let tracking = false;
+      let ignoreNextClick = false;
+
+      flashcard.addEventListener("click", () => {
+        if (ignoreNextClick) {
+          ignoreNextClick = false;
+          return;
+        }
+        flipCard();
+      });
+
+      flashcard.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          flipCard();
+        }
+      });
+
+      typedAnswerInput.addEventListener("input", () => {
+        if (state.cards[state.currentIndex]) {
+          state.cards[state.currentIndex].userTyped = typedAnswerInput.value;
+        }
+      });
+
+      prevBtn.addEventListener("click", () => goToCard(state.currentIndex - 1));
+      nextBtn.addEventListener("click", () => goToCard(state.currentIndex + 1));
+
+      cardStage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX;
+        startY = e.touches[0].clientY;
+        tracking = true;
+      }, { passive: true });
+
+      cardStage.addEventListener("touchend", (e) => {
+        if (!tracking || e.changedTouches.length !== 1) return;
+        tracking = false;
+        const dx = e.changedTouches[0].clientX - startX;
+        const dy = e.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          ignoreNextClick = true;
+          if (dx < 0) goToCard(state.currentIndex + 1);
+          else goToCard(state.currentIndex - 1);
+        }
+      }, { passive: true });
+
+      cardStage.addEventListener("mousedown", (e) => {
+        startX = e.clientX;
+        startY = e.clientY;
+        tracking = true;
+      });
+
+      cardStage.addEventListener("mouseup", (e) => {
+        if (!tracking) return;
+        tracking = false;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+        if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          ignoreNextClick = true;
+          if (dx < 0) goToCard(state.currentIndex + 1);
+          else goToCard(state.currentIndex - 1);
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (!state.quizRunning) return;
+        if (document.activeElement === typedAnswerInput) return;
+        if (e.key === "ArrowLeft") goToCard(state.currentIndex - 1);
+        if (e.key === "ArrowRight") goToCard(state.currentIndex + 1);
+      });
+
+      // ============================================================
+      // Init: Load local cache, sync from Cloudflare KV, handle ?q=
+      // ============================================================
+      async function initApp() {
+        loadFromStorage();
+        await syncFromCloud();
+
+        const params = new URLSearchParams(window.location.search || "");
+        const shortId = params.get("q");
+        if (shortId) {
+          let rec = state.savedQuizzes.find(q => q.id === shortId);
+          const fetched = await fetchQuizFromCloud(shortId);
+          if (fetched) rec = fetched;
+          if (rec) {
+            state.sharedImportRecord = rec;
+            sharedBannerText.textContent = `Shared Quiz: "${rec.name}" (${rec.count || 0} cards)`;
+            sharedBanner.classList.remove("hidden");
+            await openQuizRecord(rec, "play");
+            return;
+          } else {
+            showToast("Shared quiz not found.");
+          }
+        }
+
+        const hash = window.location.hash || "";
+        if (hash.startsWith("#quiz=")) {
+          const rec = decodePlainPayload(hash.slice(6));
+          if (rec && rec.name && (rec.cards || rec.enc)) {
+            state.sharedImportRecord = rec;
+            sharedBannerText.textContent = `Shared Quiz: "${rec.name}" (${rec.count || 0} cards)`;
+            sharedBanner.classList.remove("hidden");
+            await openQuizRecord(rec, "play");
+          }
+        }
+      }
+
+      initApp();
+    })();
+  </script>
+
+  <script>
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("/sw.js").catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
